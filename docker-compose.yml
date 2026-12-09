@@ -1,0 +1,25 @@
+services: # Raiz do Compose. Cada item dentro dela é um container que ele gerencia.
+  mongo: # Nome do serviço. Além de rótulo, vira o hostname dentro da rede do Compose: outros containers acessam o banco em mongo:27017.
+    image: mongo:8.0 # Imagem oficial do Docker Hub. Sem tag, o Docker usa latest, que muda com o tempo. versão fixa, escolha a que preferir na lista de tags
+    restart: always # Reinicia o container se ele cair, e também quando o Docker sobe com o computador.
+    environment: # Variáveis lidas pela imagem na primeira inicialização, para criar o usuário administrador. Se o banco já tiver dados, mudar isso depois não troca a senha.
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:?defina no .env}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?defina no .env}
+    ports:
+      - "127.0.0.1:27017:27017" # só o seu computador acessa, não a rede local
+    volumes:
+      - mongo-data:/data/db # volume nomeado: os dados sobrevivem a recriar o container
+
+  mongo-express:
+    image: mongo-express:1.0.2-20-alpine3.19
+    restart: always
+    ports:
+      - "127.0.0.1:8082:8081"
+    environment:
+      ME_CONFIG_MONGODB_URL: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASSWORD}@mongo:27017/
+      ME_CONFIG_BASICAUTH_ENABLED: true
+      ME_CONFIG_BASICAUTH_USERNAME: ${MONGO_EXPRESS_USER:?defina no .env}
+      ME_CONFIG_BASICAUTH_PASSWORD: ${MONGO_EXPRESS_PASSWORD:?defina no .env}
+
+volumes:
+  mongo-data: # declaração do volume, fica na raiz do arquivo, fora de services
